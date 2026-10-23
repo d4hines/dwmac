@@ -178,7 +178,9 @@ extension String {
     guard let workspace = w.workspace else { return .failure("NULL-WORKSPACE") }
     if w.isParked {
         let isHiddenApp = (w.app as? MacApp)?.nsApp.isHidden == true
-        return .success(.string(isHiddenApp ? "macos_native_window_of_hidden_app" : "macos_native_fullscreen"))
+        // Undrawn: a background native tab (or a fullscreen window on a Space that isn't shown)
+        return .success(.string(isHiddenApp ? "macos_native_window_of_hidden_app"
+            : isDrawnByWindowServer(w.windowId) ? "macos_native_fullscreen" : "macos_not_drawn"))
     }
     return .success(.string(w.isFloating ? "floating" : toLayoutString(w: workspace)))
 }

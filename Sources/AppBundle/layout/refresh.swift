@@ -41,7 +41,7 @@ func runRefreshSessionBlocking(
 
             updateTrayText()
             SecureInputPanel.shared.refresh()
-            try await normalizeLayoutReason()
+            try await normalizeLayoutReason(nativeFocused: nativeFocused)
             syncFocusWithMacos(nativeFocused) // Closed windows may have moved Lean's focus
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
         }

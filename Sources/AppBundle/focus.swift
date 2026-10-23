@@ -199,10 +199,7 @@ extension Workspace {
 /// (`focusMove` in Lean/DwmacCore/Command.lean). A WindowServer lookup, no AX calls
 @MainActor func lastReportedFocusIsOnScreen() -> Bool {
     guard let id = lastReportedFocus else { return true }
-    guard let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, CGWindowID(id)) as? [[String: Any]],
-          let window = info.first
-    else { return false }
-    return (window[kCGWindowIsOnscreen as String] as? Bool) ?? false
+    return isDrawnByWindowServer(id)
 }
 
 @MainActor func syncFocusWithMacos(_ nativeFocused: Window?) {

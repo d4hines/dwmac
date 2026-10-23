@@ -101,6 +101,16 @@ def laidOut (ops : List Op) : List Effect := (run (.geometryChanged [(0, geom)] 
 #guard (laidOut [.windowAppeared 1 "a" (.num 1) true 0]) == [.unhide 1 geom.rect true, .float 1 0 geom.visible false]
 #guard (laidOut [.windowAppeared 1 "a" (.num 1) false 0, .setParked 1 true]) == [.unhide 1 geom.rect false]
 #guard (laidOut [.windowAppeared 1 "a" (.num 1) false 0, .setLayout (.num 1) (some .floating) none]) == [.unhide 1 geom.rect false]
+-- A background native tab (Finder's "Recents" behind "Downloads") is parked: no hole where its tile would be, the
+-- two drawn windows split the workspace
+#guard
+  laidOut [.windowAppeared 1 "finder" (.num 1) false 0, .windowAppeared 2 "finder" (.num 1) false 9,
+    .windowAppeared 3 "code" (.num 1) false 9, .setParked 2 true] ==
+  [.unhide 1 geom.rect false, .unhide 2 geom.rect false, .unhide 3 geom.rect false,
+    .tile 1 ⟨0, 0, 955, 1079⟩ geom.padded false, .tile 3 ⟨965, 0, 955, 1079⟩ geom.padded false]
+-- Nor is it hidden with its workspace: that would move the tab in front, which shares its frame
+#guard laidOut [.windowAppeared 1 "a" (.num 2) false 0, .windowAppeared 2 "a" (.num 2) false 0, .setParked 2 true] ==
+  [.hide 1 .bottomRight geom.visible]
 
 -- With a monitor to the right, windows hide in the bottom left corner instead
 #guard

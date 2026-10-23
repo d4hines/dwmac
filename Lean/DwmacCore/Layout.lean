@@ -7,10 +7,13 @@ import DwmacCore.Model
 
 * windows of shown workspaces are unhidden, then tiled (`MasterStack`) or floated on their monitor
 * windows of the other workspaces are hidden in a corner of their workspace's monitor
+* parked windows (ones macOS isn't drawing: native fullscreen, a hidden app, a background native tab) get neither a
+  tile nor a corner. A tile for one would be a hole on screen; hiding one moves what macOS does draw (a background
+  tab shares its frame with the tab in front)
 
 Swift only performs them. proofs/DwmacProofs/Layout.lean ties the layout to the model's proofs: a window of a
 workspace that isn't shown is only ever hidden, so (with `home_never_shown`) a scratchpad's hidden windows stay
-hidden.
+hidden; and `placeWs_no_holes`: a workspace's tiles go one each to exactly its tiled windows that macOS draws.
 -/
 
 namespace DwmacCore.Model
@@ -48,6 +51,11 @@ def shows : Effect → Bool
   | hide .. => false
   | _ => true
 
+/-- The window the effect gives a tile -/
+def tiled? : Effect → Option WinId
+  | tile id .. => some id
+  | _ => none
+
 end Effect
 
 namespace State
@@ -68,11 +76,16 @@ def hideCorner (s : State) (g : Geom) : Corner :=
       score (maxX + 2, maxY - yOff) (maxX - xOff, maxY + 2) (maxX + 2, maxY + 2)
   then .bottomLeft else .bottomRight
 
+/-- `ws`'s windows that get a tile when it's shown, in order: not floating, and drawn by macOS (not parked) -/
+def tiledWins (s : State) (ws : WsName) : List Win :=
+  if (s.props ws).layout == .masterStack then (s.windows.filter (·.ws == ws)).filter (fun w => !w.floating && !w.parked)
+  else []
+
 /-- Where `ws`'s windows go when it's shown on `mon` -/
 def placeWs (s : State) (ws : WsName) (mon : MonId) (g : Geom) : List Effect :=
   let wins := s.windows.filter (·.ws == ws)
   let p := s.props ws
-  let tiled := if p.layout == .masterStack then wins.filter (fun w => !w.floating && !w.parked) else []
+  let tiled := s.tiledWins ws
   -- One point shorter than the workspace, as dwmac always did
   let tiles := masterStack
     { w := g.padded.w, h := g.padded.h - 1, gapH := g.gapH, gapV := g.gapV, mfactPermille := p.mfactPermille,
@@ -86,11 +99,11 @@ def placeWs (s : State) (ws : WsName) (mon : MonId) (g : Geom) : List Effect :=
     .float w.id mon g.visible (s.settings.centerFloating && !w.centered)
   wins.map (fun w => .unhide w.id g.rect (w.floating && !w.parked)) ++ tileFx ++ floatFx
 
-/-- Hide `ws`'s windows in a corner of its monitor -/
+/-- Hide `ws`'s windows in a corner of its monitor. Not parked ones: macOS doesn't draw them anyway -/
 def hideWs (s : State) (ws : WsName) : List Effect :=
   match s.geomOf (s.workspaceMonitor ws) with
   | none => []
-  | some g => (s.windows.filter (·.ws == ws)).map fun w => .hide w.id (s.hideCorner g) g.visible
+  | some g => (s.windows.filter (fun w => w.ws == ws && !w.parked)).map fun w => .hide w.id (s.hideCorner g) g.visible
 
 /-- Workspaces that have windows, without duplicates -/
 def windowWorkspaces (s : State) : List WsName := (s.windows.map (·.ws)).eraseDups
