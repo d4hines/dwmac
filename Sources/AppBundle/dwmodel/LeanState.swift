@@ -23,6 +23,8 @@ enum LeanOp: Equatable {
     case mfact(String, MfactChange)
     case setParked(UInt32, Bool)
     case centered(UInt32)
+    /// The bundle id of the app holding macOS Secure Input
+    case secureInput(String?)
     case geometryChanged([(monitor: Int, geometry: LeanGeometry)])
     case settingsChanged(defaultLayout: Layout, defaultMfactPermille: Int, masterAtStop: Bool, centerFloating: Bool,
                          persistent: [String])
@@ -63,6 +65,7 @@ enum LeanOp: Equatable {
             case .mfact(let ws, let change): ["mfact", ws] + change.leanFields
             case .setParked(let id, let parked): ["setParked", "\(id)", b(parked)]
             case .centered(let id): ["centered", "\(id)"]
+            case .secureInput(let app): ["secureInput", app ?? "-"]
             case .geometryChanged(let geometry):
                 ["geometryChanged", list(geometry.map { mon, g in
                     let fields: [String] = ["\(mon)", g.rect.leanEncoded, g.visible.leanEncoded, g.padded.leanEncoded,

@@ -164,6 +164,8 @@ structure State where
   focusAsked : Option (WinId × Nat) := none
   /-- The config's key bindings and the active mode -/
   keymap : Keys.Keymap := {}
+  /-- The app holding macOS Secure Input, which hides key presses from dwmac: no binding works until it lets go -/
+  secureApp : Option AppId := none
 deriving Repr, Inhabited
 
 namespace State
@@ -334,6 +336,8 @@ inductive Op where
   | setLastNonMaster (ws : WsName) (id : WinId)
   /-- What `syncFocus` knows about macOS's focus -/
   | setFocusSync (seen : Option WinId) (asked : Option (WinId × Nat))
+  /-- The app holding macOS Secure Input, if any, as Swift sees it -/
+  | secureInput (app : Option AppId)
 deriving Repr
 
 def focusWorkspace (s : State) (ws : WsName) : State :=
@@ -347,6 +351,22 @@ def focusWindow (s : State) (id : WinId) : State :=
       -- Focusing a hidden scratchpad window summons it; the home itself is never focused
       if s.focusWs.isHome then s else { s with windows := s.summon w.app s.focusWs }.focusOn s.focusWs (some id)
     else s.focusOn w.ws (some id)
+
+/-- `app`'s most recently focused window -/
+def appWin (s : State) (app : AppId) : Option WinId :=
+  match s.mru.find? (fun id => (s.window? id).any (·.app == app)) with
+  | some id => some id
+  | none => (s.windows.find? (·.app == app)).map (·.id)
+
+/-- Secure Input changed hands. Focus the new holder's window, once: that shows who silenced the key bindings, and
+leaves the user free to go elsewhere with the mouse while it holds on -/
+def secureInput (s : State) (app : Option AppId) : State :=
+  if s.secureApp = app then s
+  else
+    let s := { s with secureApp := app }
+    match app.bind s.appWin with
+    | some id => s.focusWindow id
+    | none => s
 
 def toggleScratchpad (s : State) (name : String) : State :=
   match s.scratchpads.find? (·.name == name) with
@@ -504,6 +524,7 @@ def raw (s : State) : Op → State
   | .settingsChanged settings => { s with settings }
   | .setLastNonMaster ws id => { s with lastNonMaster := (ws, id) :: s.lastNonMaster.filter (·.1 != ws) }
   | .setFocusSync seen asked => { s with seenFocus := seen, focusAsked := asked }
+  | .secureInput app => s.secureInput app
 
 /-! ## Normalization -/
 

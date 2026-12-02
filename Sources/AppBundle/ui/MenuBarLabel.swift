@@ -31,15 +31,29 @@ struct MenuBarLabel: View {
                 Image(cgImage, scale: 2, label: Text(viewModel.trayText))
             } else {
                 // In case image can't be rendered fallback to plain text
-                Text(viewModel.trayText)
+                Text(plainText)
             }
         } else { // macOS 13 and lower
-            Text(viewModel.trayText)
+            Text(plainText)
         }
+    }
+
+    private var plainText: String {
+        (viewModel.secureInputHolder.map { "🔒 \($0) " } ?? "") + viewModel.trayText
     }
 
     var menuBarContent: some View {
         return HStack(spacing: hStackSpacing) {
+            if let holder = viewModel.secureInputHolder {
+                Image(systemName: "lock.fill")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .foregroundStyle(finalColor)
+                    .frame(height: itemSize * 0.7)
+                Text(holder)
+                    .font(.system(.largeTitle))
+                    .foregroundStyle(finalColor)
+            }
             let style = style ?? viewModel.experimentalUISettings.displayStyle
             switch style {
                 case .monospacedText: getText(for: .monospaced)

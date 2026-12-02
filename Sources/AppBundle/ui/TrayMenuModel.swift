@@ -8,6 +8,8 @@ public final class TrayMenuModel: ObservableObject {
 
     @Published var trayText: String = ""
     @Published var trayItems: [TrayItem] = []
+    /// The name of the app holding macOS Secure Input (see SecureInput.swift)
+    @Published var secureInputHolder: String? = nil
     /// Is "layouting" enabled
     @Published var isEnabled: Bool = true
     @Published var workspaces: [WorkspaceViewModel] = []

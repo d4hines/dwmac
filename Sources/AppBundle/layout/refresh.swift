@@ -39,8 +39,8 @@ func runRefreshSessionBlocking(
             try await refresh()
             gcMonitors()
 
+            syncSecureInput()
             updateTrayText()
-            SecureInputPanel.shared.refresh()
             try await normalizeLayoutReason(nativeFocused: nativeFocused)
             syncFocusWithMacos(nativeFocused) // Closed windows may have moved Lean's focus
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
@@ -68,8 +68,8 @@ func runLightSession<T>(
             let result = try await body()
             refreshModel()
 
+            syncSecureInput()
             updateTrayText()
-            SecureInputPanel.shared.refresh()
             try await layoutWorkspaces()
             syncFocusWithMacos(nativeFocused) // Ask macOS to follow if the command moved Lean's focus
             scheduleRefreshSession(event)

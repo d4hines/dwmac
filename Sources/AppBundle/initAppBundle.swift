@@ -27,6 +27,7 @@ import Foundation
 
         checkAccessibilityPermissions()
         initEventTap()
+        initSecureInputWatch()
         startUnixSocketServer()
         GlobalObserver.initObserver()
         Workspace.garbageCollectUnusedWorkspaces() // init workspaces

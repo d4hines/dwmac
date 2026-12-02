@@ -779,6 +779,13 @@ theorem raw_struct {s : State} (hinv : Inv s) (op : Op) : Struct (s.raw op) := b
   | settingsChanged cfg => exact h.congr rfl rfl rfl rfl
   | setLastNonMaster ws id => exact h.congr rfl rfl rfl rfl
   | setFocusSync seen asked => exact h.congr rfl rfl rfl rfl
+  | secureInput app =>
+    simp only [State.raw, State.secureInput]
+    split
+    · exact h
+    · split
+      · exact focusWindow_struct (h.congr rfl rfl rfl rfl) _
+      · exact h.congr rfl rfl rfl rfl
 
 /-! ## The theorems -/
 

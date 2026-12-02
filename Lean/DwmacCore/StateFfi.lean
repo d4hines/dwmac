@@ -113,6 +113,7 @@ def parseOp (s : String) : Option State.Op :=
   | ["setMonocle", ws, on] => return State.Op.setMonocle (.parse ws) (← parseOpt parseBool on)
   | ["setParked", id, parked] => return State.Op.setParked (← id.toNat?) (← parseBool parked)
   | ["centered", id] => return State.Op.centered (← id.toNat?)
+  | ["secureInput", app] => return State.Op.secureInput (if app == "-" then none else some app)
   | ["geometryChanged", geometry] => return State.Op.geometryChanged (← parseGeometry geometry)
   | ["settingsChanged", layout, mfact, masterAtStop, center, persistent] =>
     return State.Op.settingsChanged
