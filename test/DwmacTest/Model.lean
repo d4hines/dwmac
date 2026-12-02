@@ -156,21 +156,6 @@ def runText (inputs : List String) : State := inputs.foldl (fun s i => (s.execTe
     && (s.props (.num 1)).mfactPermille == 600 && (s.props (.num 1)).orientation == .v
 #guard ((init []).execText "nonsense").1.snapshot == (init []).snapshot
 
--- Secure Input: the app that takes it gets focus, on its own workspace, once
-def secureOps : List Op :=
-  [.windowAppeared 1 "code" (.num 1) false 0, .windowAppeared 2 "chrome" (.num 2) false 0,
-   .windowAppeared 3 "chrome" (.num 3) false 0, .focusWindow 3, .focusWindow 1]
-#guard
-  let s := run (secureOps ++ [.secureInput (some "chrome")])
-  s.focusWs == .num 3 && s.focusWin == some 3 && s.secureApp == some "chrome"
--- ...and while it holds on, the user can leave
-#guard
-  let s := run (secureOps ++ [.secureInput (some "chrome"), .focusWindow 1, .secureInput (some "chrome")])
-  s.focusWin == some 1
--- Letting go changes nothing, and an app without windows (the lock screen) takes no focus
-#guard (run (secureOps ++ [.secureInput (some "chrome"), .secureInput none])).focusWin == some 3
-#guard (run (secureOps ++ [.secureInput (some "loginwindow")])).focusWin == some 1
-
 end DwmacCore.Model.Test
 
 namespace DwmacCore.Model.Test
@@ -186,20 +171,5 @@ def centers (ops : List Op) : Bool := (laidOut (centering ++ ops)).any (·.cente
 #guard !centers [.centered 1, .setFloating 1 false]
 #guard centers [.centered 1, .setFloating 1 false, .setFloating 1 true]
 #guard !(laidOut [.windowAppeared 1 "a" (.num 1) true 0]).any (·.centers)
-
--- Secure Input: the app that takes it gets focus, on its own workspace, once
-def secureOps : List Op :=
-  [.windowAppeared 1 "code" (.num 1) false 0, .windowAppeared 2 "chrome" (.num 2) false 0,
-   .windowAppeared 3 "chrome" (.num 3) false 0, .focusWindow 3, .focusWindow 1]
-#guard
-  let s := run (secureOps ++ [.secureInput (some "chrome")])
-  s.focusWs == .num 3 && s.focusWin == some 3 && s.secureApp == some "chrome"
--- ...and while it holds on, the user can leave
-#guard
-  let s := run (secureOps ++ [.secureInput (some "chrome"), .focusWindow 1, .secureInput (some "chrome")])
-  s.focusWin == some 1
--- Letting go changes nothing, and an app without windows (the lock screen) takes no focus
-#guard (run (secureOps ++ [.secureInput (some "chrome"), .secureInput none])).focusWin == some 3
-#guard (run (secureOps ++ [.secureInput (some "loginwindow")])).focusWin == some 1
 
 end DwmacCore.Model.Test

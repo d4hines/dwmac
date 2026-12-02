@@ -784,7 +784,8 @@ theorem raw_struct {s : State} (hinv : Inv s) (op : Op) : Struct (s.raw op) := b
     split
     · exact h
     · split
-      · exact focusWindow_struct (h.congr rfl rfl rfl rfl) _
+      · apply focusWindow_struct
+        exact h.congr rfl rfl rfl rfl
       · exact h.congr rfl rfl rfl rfl
 
 /-! ## The theorems -/
